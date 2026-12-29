@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futbet</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         background: linear-gradient(160deg, #0b3d2e, #06150f); color: #10231b; }
+  main { width: 100%; max-width: 380px; }
+  h1 { color: #fff; text-align: center; font-size: 2.6rem; }
+  h1 span { color: #b6f03c; }
+  .lema { color: #b9d3c6; text-align: center; margin-bottom: 22px; }
+  .card { background: #fff; border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px #0006; }
+  .tabs { display: flex; gap: 6px; background: #eef3f0; padding: 4px; border-radius: 12px; margin-bottom: 8px; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 10px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+  .tabs button.on { background: #fff; box-shadow: 0 1px 4px #0002; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-top: 14px; }
+  input { width: 100%; margin-top: 6px; padding: 12px; font: inherit; border: 1px solid #c9d6cf; border-radius: 10px; }
+  .main { width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 10px; background: #b6f03c; font: inherit; font-weight: 700; cursor: pointer; }
+  .main:disabled { opacity: .6; }
+  .link { display: block; margin: 14px auto 0; border: 0; background: none; color: #24694f; text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; }
+  #msg { margin-top: 14px; font-size: .9rem; text-align: center; color: #b3261e; }
+  #msg.ok { color: #1b6e3c; }
+  .demo { color: #ffd66b; text-align: center; font-size: .8rem; margin-top: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fut<span>bet</span> ⚽</h1>
+  <p class="lema">Las porras con tus amigos</p>
+
+  <section class="card">
+    <div id="acceso">
+      <div class="tabs">
+        <button type="button" id="tabLogin">Iniciar sesión</button>
+        <button type="button" id="tabRegistro">Crear cuenta</button>
+      </div>
+      <form id="form">
+        <label id="campoNombre">Nombre de usuario
+          <input id="nombre" autocomplete="nickname" maxlength="20">
+        </label>
+        <label id="campoEmail">Correo electrónico
+          <input id="email" type="email" autocomplete="email">
+        </label>
+        <label id="campoPass">Contraseña
+          <input id="pass" type="password" minlength="6">
+        </label>
+        <button class="main" id="enviar"></button>
+      </form>
+      <button type="button" class="link" id="olvido">He olvidado mi contraseña</button>
+    </div>
+
+    <div id="dentro" hidden>
+      <h2 id="saludo"></h2>
+      <p style="margin-top:8px">Ya tienes tu cuenta. Pronto podrás crear tus porras.</p>
+      <button type="button" class="main" id="salir">Cerrar sesión</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+  <p class="demo" id="avisoDemo" hidden>Modo de prueba: las cuentas solo se guardan en este navegador.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Pega aquí los datos de tu proyecto de Supabase (la clave pública "anon" o "publishable", NUNCA la secreta)
+const SUPABASE_URL = "https://mvohwtadjlmewzfnflrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6j2pYg_R03dJCiFMsQA-8g_lHEcbNLJ";
+
+const $ = id => document.getElementById(id);
+const real = SUPABASE_URL && SUPABASE_KEY;
+const db = real ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let modo = "login"; // login | registro | olvido | nueva
+
+function aviso(texto, ok) { $("msg").textContent = texto; $("msg").className = ok ? "ok" : ""; }
+
+function ver(nuevo) {
+  modo = nuevo;
+  $("acceso").hidden = false; $("dentro").hidden = true;
+  const campos = { campoNombre: modo === "registro", campoEmail: modo !== "nueva", campoPass: modo !== "olvido" };
+  for (const [id, visible] of Object.entries(campos)) {
+    $(id).hidden = !visible;
+    const input = $(id).querySelector("input");
+    input.disabled = !visible; input.required = visible;
+  }
+  $("pass").autocomplete = modo === "login" ? "current-password" : "new-password";
+  $("tabLogin").classList.toggle("on", modo === "login");
+  $("tabRegistro").classList.toggle("on", modo === "registro");
+  $("enviar").textContent = { login: "Entrar", registro: "Crear cuenta gratis", olvido: "Enviarme el enlace", nueva: "Guardar contraseña" }[modo];
+  $("olvido").hidden = modo !== "login" || !real;
+  aviso("");
+}
+
+function entrar(nombre) {
+  $("acceso").hidden = true; $("dentro").hidden = false;
+  $("saludo").textContent = "¡Hola, " + nombre + "!";
+  $("form").reset(); aviso("");
+}
+
+// --- Modo de prueba (sin servidor) ---
+const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+async function huella(texto) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function demo(nombre, email, pass) {
+  const usuarios = leer("futbet_usuarios", {});
+  const h = await huella(email + pass);
+  if (modo === "registro") {
+    if (Object.hasOwn(usuarios, email)) throw new Error("Ya existe una cuenta con ese correo.");
+    usuarios[email] = { nombre, h };
+    guardar("futbet_usuarios", usuarios);
+  } else if (!Object.hasOwn(usuarios, email) || usuarios[email].h !== h) {
+    throw new Error("Correo o contraseña incorrectos.");
+  }
+  guardar("futbet_sesion", email);
+  entrar(usuarios[email].nombre);
+}
+
+// --- Cuentas reales (Supabase) ---
+const errores = {
+  invalid_credentials: "Correo o contraseña incorrectos.",
+  user_already_exists: "Ya existe una cuenta con ese correo.",
+  email_not_confirmed: "Primero confirma tu correo (mira tu bandeja de entrada).",
+  weak_password: "La contraseña es demasiado débil.",
+  over_email_send_rate_limit: "Demasiados correos seguidos. Espera un rato."
+};
+const comprobar = ({ data, error }) => { if (error) throw new Error(errores[error.code] || error.message); return data; };
+const nombreDe = u => u.user_metadata?.nombre || u.email;
+const vuelta = location.origin + location.pathname;
+
+async function nube(nombre, email, password) {
+  if (modo === "registro") {
+    const d = comprobar(await db.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: vuelta } }));
+    if (d.session) entrar(nombreDe(d.user));
+    else { ver("login"); aviso("Revisa tu correo para confirmar la cuenta.", true); }
+  } else if (modo === "login") {
+    entrar(nombreDe(comprobar(await db.auth.signInWithPassword({ email, password })).user));
+  } else if (modo === "olvido") {
+    comprobar(await db.auth.resetPasswordForEmail(email, { redirectTo: vuelta }));
+    aviso("Si el correo tiene cuenta, recibirás un enlace.", true);
+  } else {
+    entrar(nombreDe(comprobar(await db.auth.updateUser({ password })).user));
+  }
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("nombre").value.trim(), email = $("email").value.trim().toLowerCase(), pass = $("pass").value;
+  if (modo === "registro" && !nombre) return aviso("Escribe un nombre de usuario.");
+  $("enviar").disabled = true; aviso("");
+  try { await (real ? nube : demo)(nombre, email, pass); }
+  catch (err) { aviso(err.message); }
+  $("enviar").disabled = false;
+});
+
+$("tabLogin").onclick = () => ver("login");
+$("tabRegistro").onclick = () => ver("registro");
+$("olvido").onclick = () => ver("olvido");
+$("salir").onclick = async () => {
+  if (real) await db.auth.signOut(); else guardar("futbet_sesion", null);
+  ver("login");
+};
+
+ver("login");
+if (real) {
+  db.auth.onAuthStateChange((evento, sesion) => {
+    if (evento === "PASSWORD_RECOVERY") ver("nueva");
+    else if (evento === "INITIAL_SESSION" && sesion && modo !== "nueva") entrar(nombreDe(sesion.user));
+  });
+} else {
+  $("avisoDemo").hidden = false;
+  const email = leer("futbet_sesion", null), u = leer("futbet_usuarios", {})[email];
+  if (u) entrar(u.nombre);
+}
+</script>
+</body>
+</html>
