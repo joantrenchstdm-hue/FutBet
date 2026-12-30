@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FutBet</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         color: #eef0ff; background: radial-gradient(circle at 20% 10%, #31207a, transparent 55%), radial-gradient(circle at 90% 90%, #123a8f, transparent 55%), #090c1f; background-attachment: fixed; }
+  main { width: 100%; max-width: 400px; }
+  h1 { text-align: center; font-size: 2.6rem; }
+  h1 span { background: linear-gradient(90deg, #4cc3ff, #a875ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lema { color: #aab1dd; text-align: center; margin-bottom: 22px; }
+  .card { background: #141936e6; border: 1px solid #3a4280; border-radius: 20px; padding: 22px; box-shadow: 0 0 45px #6a4cff33; }
+  .tabs { display: flex; gap: 6px; background: #0b0f27; padding: 4px; border-radius: 12px; margin-bottom: 8px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 10px; border-radius: 9px; font-weight: 600; }
+  .tabs button.on { background: #2a3168; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-top: 14px; }
+  input:not([type=checkbox]), textarea { width: 100%; margin-top: 6px; padding: 12px; background: #0b0f27; border: 1px solid #3a4280; border-radius: 10px; }
+  .main, .sec { width: 100%; margin-top: 18px; padding: 13px; border-radius: 10px; font-weight: 700; border: 0; transition: transform .15s; }
+  .main { background: linear-gradient(90deg, #2f7df6, #8a4dff); color: #fff; }
+  .sec { background: none; border: 1px solid #3a4280; margin-top: 10px; }
+  .main:hover, .sec:hover { transform: translateY(-1px); }
+  button:disabled { opacity: .55; }
+  .link { display: block; margin: 14px auto 0; border: 0; background: none; color: #9fc4ff; text-decoration: underline; font-size: .9rem; }
+  .peligro { color: #ff8d9a; }
+  .check { display: flex; gap: 10px; align-items: center; }
+  #msg { margin-top: 14px; font-size: .9rem; text-align: center; color: #ff8d9a; }
+  #msg.ok { color: #6fe3a5; }
+  #msg.info { color: #aab1dd; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fut<span>Bet</span> ⚽</h1>
+  <p class="lema">Las porras con tus amigos</p>
+
+  <section class="card">
+    <div id="acceso">
+      <div class="tabs">
+        <button type="button" id="tabLogin">Iniciar sesión</button>
+        <button type="button" id="tabRegistro">Crear cuenta</button>
+      </div>
+      <form id="form">
+        <label id="campoNombre">Nombre de usuario
+          <input id="nombre" autocomplete="nickname" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="De 3 a 20 letras sin acentos, números o _">
+        </label>
+        <label id="campoEmail">Correo electrónico
+          <input id="email" type="email" autocomplete="email">
+        </label>
+        <label id="campoPass">Contraseña
+          <input id="pass" type="password" minlength="8">
+        </label>
+        <button class="main" id="enviar"></button>
+      </form>
+      <button type="button" class="sec" id="google" hidden>Continuar con Google</button>
+      <button type="button" class="link" id="olvido">He olvidado mi contraseña</button>
+    </div>
+
+    <div id="dentro" hidden>
+      <h2 id="saludo"></h2>
+      <form id="perfil">
+        <label>Nombre de usuario
+          <input id="pNombre" required maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="De 3 a 20 letras sin acentos, números o _">
+        </label>
+        <label>Descripción
+          <textarea id="pBio" rows="3" maxlength="160"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="pPublico"> Perfil público</label>
+        <button class="main">Guardar perfil</button>
+      </form>
+      <button type="button" class="sec" id="cambiarPass">Cambiar contraseña</button>
+      <button type="button" class="sec" id="salir">Cerrar sesión</button>
+      <button type="button" class="link peligro" id="eliminar">Eliminar mi cuenta</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Claves públicas. La protección de los datos está en las reglas RLS de Supabase.
+const SUPABASE_URL = "https://mvohwtadjlmewzfnflrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6j2pYg_R03dJCiFMsQA-8g_lHEcbNLJ";
+
+const $ = id => document.getElementById(id);
+const vuelta = location.origin + location.pathname;
+let db = null, modo = "login", usuario = null;
+
+function aviso(texto, tipo = "") { $("msg").textContent = texto; $("msg").className = tipo; }
+
+const errores = {
+  invalid_credentials: "Correo o contraseña incorrectos.",
+  user_already_exists: "Ya existe una cuenta con ese correo.",
+  email_not_confirmed: "Primero confirma tu correo (mira tu bandeja de entrada).",
+  weak_password: "La contraseña es demasiado débil.",
+  same_password: "La contraseña nueva tiene que ser distinta.",
+  over_email_send_rate_limit: "Se han enviado demasiados correos. Prueba más tarde.",
+  over_request_rate_limit: "Demasiados intentos. Espera un momento.",
+  email_address_not_authorized: "Ahora mismo no podemos enviar correos a esa dirección.",
+  email_address_invalid: "Ese correo no es válido.",
+  23505: "Ese nombre de usuario ya está cogido."
+};
+
+// Espera como máximo 20 segundos y traduce los errores
+async function pedir(peticion) {
+  let reloj;
+  const limite = new Promise((_, no) => reloj = setTimeout(() => no(new Error("lento")), 20000));
+  try {
+    const { data, error } = await Promise.race([peticion, limite]);
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    console.error(e);
+    throw new Error(e.message === "lento"
+      ? "El servidor tarda demasiado. Revisa tu conexión e inténtalo de nuevo."
+      : errores[e.code] || "No se ha podido completar. Inténtalo de nuevo.");
+  } finally { clearTimeout(reloj); }
+}
+
+async function trabajando(boton, tarea) {
+  boton.disabled = true; aviso("Un momento…", "info");
+  try { await tarea(); if ($("msg").className === "info") aviso(""); }
+  catch (e) { aviso(e.message); }
+  boton.disabled = false;
+}
+
+function ver(nuevo) {
+  modo = nuevo;
+  $("acceso").hidden = false; $("dentro").hidden = true;
+  const campos = { campoNombre: modo === "registro", campoEmail: modo !== "nueva", campoPass: modo !== "olvido" };
+  for (const [id, visible] of Object.entries(campos)) {
+    $(id).hidden = !visible;
+    const input = $(id).querySelector("input");
+    input.disabled = !visible; input.required = visible;
+  }
+  $("pass").autocomplete = modo === "login" ? "current-password" : "new-password";
+  // Las contraseñas antiguas de 6 caracteres siguen sirviendo para entrar
+  $("pass").minLength = modo === "login" ? 6 : 8;
+  $("tabLogin").classList.toggle("on", modo === "login");
+  $("tabRegistro").classList.toggle("on", modo === "registro");
+  $("enviar").textContent = { login: "Entrar", registro: "Crear cuenta gratis", olvido: "Enviarme el enlace", nueva: "Guardar contraseña" }[modo];
+  $("olvido").hidden = modo !== "login";
+  aviso("");
+}
+
+async function entrar(user) {
+  usuario = user;
+  $("acceso").hidden = true; $("dentro").hidden = false; $("perfil").hidden = true;
+  $("saludo").textContent = "¡Hola!";
+  $("form").reset(); aviso("Cargando tu perfil…", "info");
+  try {
+    const p = await pedir(db.from("profiles").select("username, bio, is_public").eq("id", user.id).single());
+    $("saludo").textContent = "¡Hola, " + p.username + "!";
+    $("pNombre").value = p.username; $("pBio").value = p.bio; $("pPublico").checked = p.is_public;
+    $("perfil").hidden = false; aviso("");
+  } catch (e) { aviso("No se ha podido cargar tu perfil. Recarga la página."); }
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const nombre = $("nombre").value.trim(), email = $("email").value.trim().toLowerCase(), password = $("pass").value;
+  trabajando($("enviar"), async () => {
+    if (modo === "registro") {
+      if (await pedir(db.rpc("nombre_libre", { nombre })) === false) throw new Error(errores[23505]);
+      const d = await pedir(db.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: vuelta } }));
+      if (d.session) await entrar(d.user);
+      else { ver("login"); aviso("Revisa tu correo para confirmar la cuenta.", "ok"); }
+    } else if (modo === "login") {
+      await entrar((await pedir(db.auth.signInWithPassword({ email, password }))).user);
+    } else if (modo === "olvido") {
+      await pedir(db.auth.resetPasswordForEmail(email, { redirectTo: vuelta }));
+      aviso("Si el correo tiene cuenta, recibirás un enlace.", "ok");
+    } else {
+      const d = await pedir(db.auth.updateUser({ password }));
+      await entrar(d.user); aviso("Contraseña cambiada.", "ok");
+    }
+  });
+});
+
+$("perfil").addEventListener("submit", e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    const username = $("pNombre").value.trim();
+    await pedir(db.from("profiles").update({ username, bio: $("pBio").value.trim(), is_public: $("pPublico").checked })
+      .eq("id", usuario.id).select().single());
+    $("saludo").textContent = "¡Hola, " + username + "!";
+    aviso("Perfil guardado.", "ok");
+  });
+});
+
+$("tabLogin").onclick = () => ver("login");
+$("tabRegistro").onclick = () => ver("registro");
+$("olvido").onclick = () => ver("olvido");
+$("cambiarPass").onclick = () => ver("nueva");
+$("google").onclick = () => trabajando($("google"), () => pedir(db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: vuelta } })));
+$("salir").onclick = () => trabajando($("salir"), async () => {
+  await pedir(db.auth.signOut()); usuario = null; ver("login");
+});
+$("eliminar").onclick = () => {
+  if (!confirm("¿Seguro que quieres eliminar tu cuenta? No se puede deshacer.")) return;
+  trabajando($("eliminar"), async () => {
+    await pedir(db.rpc("eliminar_mi_cuenta"));
+    await db.auth.signOut({ scope: "local" });
+    usuario = null; ver("login"); aviso("Tu cuenta se ha eliminado.", "ok");
+  });
+};
+
+ver("login");
+if (!window.supabase) {
+  aviso("No se ha podido cargar la aplicación. Revisa tu conexión y recarga la página.");
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+} else {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db.auth.onAuthStateChange((evento, sesion) => setTimeout(() => {
+    if (evento === "PASSWORD_RECOVERY") ver("nueva");
+    else if (evento === "INITIAL_SESSION" && sesion && modo !== "nueva") entrar(sesion.user);
+  }, 0));
+  // El botón de Google solo aparece cuando está activado en Supabase
+  fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_KEY } })
+    .then(r => r.json()).then(s => $("google").hidden = !s.external?.google).catch(() => {});
+}
+</script>
+</body>
+</html>
