@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FutBet</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         color: #eef0ff; background: radial-gradient(circle at 20% 10%, #31207a, transparent 55%), radial-gradient(circle at 90% 90%, #123a8f, transparent 55%), #090c1f; background-attachment: fixed; }
+  main { width: 100%; max-width: 400px; }
+  h1 { text-align: center; font-size: 2.6rem; }
+  h1 span { background: linear-gradient(90deg, #4cc3ff, #a875ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lema { color: #aab1dd; text-align: center; margin-bottom: 22px; }
+  .card { background: #141936e6; border: 1px solid #3a4280; border-radius: 20px; padding: 22px; box-shadow: 0 0 45px #6a4cff33; }
+  .tabs { display: flex; gap: 6px; background: #0b0f27; padding: 4px; border-radius: 12px; margin-bottom: 8px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 10px; border-radius: 9px; font-weight: 600; }
+  .tabs button.on { background: #2a3168; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-top: 14px; }
+  input:not([type=checkbox]), textarea { width: 100%; margin-top: 6px; padding: 12px; background: #0b0f27; border: 1px solid #3a4280; border-radius: 10px; }
+  .main, .sec { width: 100%; margin-top: 18px; padding: 13px; border-radius: 10px; font-weight: 700; border: 0; transition: transform .15s; }
+  .main { background: linear-gradient(90deg, #2f7df6, #8a4dff); color: #fff; }
+  .sec { background: none; border: 1px solid #3a4280; margin-top: 10px; }
+  .main:hover, .sec:hover { transform: translateY(-1px); }
+  button:disabled { opacity: .55; }
+  .link { display: block; margin: 14px auto 0; border: 0; background: none; color: #9fc4ff; text-decoration: underline; font-size: .9rem; }
+  .peligro { color: #ff8d9a; }
+  .check { display: flex; gap: 10px; align-items: center; }
+  #msg { margin-top: 14px; font-size: .9rem; text-align: center; color: #ff8d9a; }
+  #msg.ok { color: #6fe3a5; }
+  #msg.info { color: #aab1dd; }
+  body.app { place-items: start center; padding-bottom: 90px; }
+  body.app main { max-width: 560px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: #0b0f27f2; border-top: 1px solid #3a4280; }
+  nav button { flex: 1; max-width: 180px; padding: 14px 4px; background: none; border: 0; font-weight: 600; color: #aab1dd; }
+  nav button.on { color: #fff; box-shadow: inset 0 3px #8a4dff; }
+  select { width: 100%; padding: 10px; margin-top: 8px; background: #0b0f27; color: inherit; font: inherit; border: 1px solid #3a4280; border-radius: 10px; }
+  .partido { border: 1px solid #3a4280; border-radius: 14px; padding: 12px; margin-top: 12px; }
+  .info { font-size: .75rem; color: #aab1dd; text-align: center; }
+  .fila { display: grid; grid-template-columns: 1fr 48px 48px 1fr; gap: 6px; align-items: center; margin: 8px 0; }
+  .equipo { text-align: center; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+  .equipo img { display: block; width: 32px; height: 32px; object-fit: contain; margin: 0 auto 4px; }
+  .fila input:not([type=checkbox]) { margin: 0; padding: 10px 0; text-align: center; font-size: 1.1rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  td, th { padding: 9px 4px; text-align: left; border-bottom: 1px solid #2a3168; }
+  tr.yo { background: #2a3168; font-weight: 700; }
+  .liga { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; margin-top: 10px; padding: 12px; background: #0b0f27; border: 1px solid #3a4280; border-radius: 14px; }
+  .liga span { font-size: 1.8rem; }
+  .codigo { font-size: 1.4rem; font-weight: 700; letter-spacing: 3px; text-align: center; margin-top: 12px; }
+  h3 { margin-top: 24px; }
+  summary { cursor: pointer; margin-top: 18px; font-weight: 700; }
+  .miembro { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .miembro b { flex: 1; overflow-wrap: anywhere; }
+  .miembro button { padding: 6px 10px; background: none; border: 1px solid #3a4280; border-radius: 8px; font-size: .8rem; }
+  body { grid-template-columns: minmax(0, 1fr); }
+  .fichas { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; }
+  .fichas button { white-space: nowrap; padding: 8px 14px; border-radius: 20px; border: 1px solid #3a4280; background: none; font-weight: 600; }
+  .fichas button.on { background: linear-gradient(90deg, #2f7df6, #8a4dff); }
+  .persona { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:10px; margin-top:8px; border:1px solid #3a4280; border-radius:10px; background:#0b0f27; }
+  .persona b { overflow-wrap:anywhere; }
+  .persona button { padding:7px 10px; border:1px solid #3a4280; border-radius:8px; background:#202957; }
+  #mensajes { height: 45vh; overflow-y: auto; margin-top: 8px; }
+  .msj { max-width: 85%; width: fit-content; margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: #0b0f27; overflow-wrap: anywhere; }
+  .msj.mio { margin-left: auto; background: #2a3168; }
+  .msj small { display: block; color: #aab1dd; }
+  .msj button { background: none; border: 0; padding: 4px 8px 0 0; font-size: .75rem; color: #9fc4ff; text-decoration: underline; }
+  #escribir { display: flex; gap: 8px; }
+  #escribir input:not([type=checkbox]) { margin: 0; flex: 1; min-width: 0; }
+  #escribir button { width: auto; margin: 0; padding: 0 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fut<span>Bet</span> ⚽</h1>
+  <p class="lema">Las porras con tus amigos</p>
+
+  <section class="card">
+    <div id="acceso">
+      <div class="tabs">
+        <button type="button" id="tabLogin">Iniciar sesión</button>
+        <button type="button" id="tabRegistro">Crear cuenta</button>
+      </div>
+      <form id="form">
+        <label id="campoNombre">Nombre de usuario
+          <input id="nombre" autocomplete="nickname" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="De 3 a 20 letras sin acentos, números o _">
+        </label>
+        <label id="campoEmail">Correo electrónico
+          <input id="email" type="email" autocomplete="email">
+        </label>
+        <label id="campoPass">Contraseña
+          <input id="pass" type="password" minlength="8">
+        </label>
+        <button class="main" id="enviar"></button>
+      </form>
+      <button type="button" class="sec" id="google" hidden>Continuar con Google</button>
+      <button type="button" class="link" id="olvido">He olvidado mi contraseña</button>
+    </div>
+
+    <div id="porra" hidden>
+      <div class="tabs"><button type="button" data-comp="PD">LaLiga</button><button type="button" data-comp="CL">Champions</button></div>
+      <select id="ronda" aria-label="Jornada"></select>
+      <div id="partidos"></div>
+      <p class="info" style="margin-top:12px">Resultado exacto 10 puntos · ganador o empate 5 · fallo 0. Cuentan los 90 minutos.<br>Datos de football-data.org, con algo de retraso.</p>
+    </div>
+
+    <div id="clasif" hidden>
+      <select id="rComp" aria-label="Competición"><option value="">General</option><option value="PD">LaLiga</option><option value="CL">Champions</option></select>
+      <select id="rRonda" aria-label="Jornada"></select>
+      <div id="tabla"></div>
+    </div>
+
+    <div id="ligas" hidden>
+      <h2>Mis ligas</h2>
+      <div id="misLigas"></div>
+      <h3>Unirme a una liga</h3>
+      <form id="unirse">
+        <label>Código de invitación<input id="codigo" required maxlength="12" autocapitalize="characters" autocomplete="off"></label>
+        <button class="main">Unirme</button>
+      </form>
+      <details><summary>Crear una liga nueva</summary>
+        <form id="crear">
+        <label>Nombre<input id="cNombre" required minlength="3" maxlength="30"></label>
+        <label>Descripción (opcional)<input id="cDesc" maxlength="160"></label>
+        <label>Escudo<select id="cEscudo"><option>⚽</option><option>🏆</option><option>🦁</option><option>🔥</option><option>⭐</option><option>🐐</option><option>🚀</option><option>👑</option></select></label>
+        <label>Competiciones<select id="cComps"><option value="ALL">LaLiga y Champions</option><option value="PD">Solo LaLiga</option><option value="CL">Solo Champions</option></select></label>
+          <button class="main">Crear liga</button>
+        </form>
+      </details>
+    </div>
+
+    <div id="liga" hidden>
+      <div class="fichas" id="fichas"></div>
+      <h2 id="lTitulo"></h2>
+      <p class="info" id="lDesc"></p>
+      <div class="tabs"><button type="button" id="tabRank">🏆 Ranking</button><button type="button" id="tabChat">💬 Chat</button></div>
+      <div id="lChat" hidden>
+        <div id="mensajes"></div>
+        <form id="escribir">
+          <input id="texto" required maxlength="300" autocomplete="off" placeholder="Escribe un mensaje" aria-label="Mensaje">
+          <button class="main">Enviar</button>
+        </form>
+        <details><summary>Usuarios bloqueados</summary><div id="bloqueados"></div></details>
+      </div>
+      <div id="lRank">
+      <select id="lComp" aria-label="Competición"></select>
+      <select id="lRonda" aria-label="Jornada"></select>
+      <div id="lTabla"></div>
+      <p class="codigo" id="lCodigo"></p>
+      <button type="button" class="sec" id="copiar">Copiar invitación</button>
+      <details id="admin"><summary>Administrar la liga</summary>
+        <form id="editar">
+        <label>Nombre<input id="eNombre" required minlength="3" maxlength="30"></label>
+        <label>Descripción (opcional)<input id="eDesc" maxlength="160"></label>
+        <label>Escudo<select id="eEscudo"><option>⚽</option><option>🏆</option><option>🦁</option><option>🔥</option><option>⭐</option><option>🐐</option><option>🚀</option><option>👑</option></select></label>
+        <label>Competiciones<select id="eComps"><option value="ALL">LaLiga y Champions</option><option value="PD">Solo LaLiga</option><option value="CL">Solo Champions</option></select></label>
+          <button class="main">Guardar cambios</button>
+        </form>
+        <h3>Participantes</h3>
+        <div id="miembros"></div>
+        <button type="button" class="sec" id="cambiarCodigo">Generar un código nuevo</button>
+        <button type="button" class="link peligro" id="borrarLiga">Eliminar la liga</button>
+      </details>
+      <button type="button" class="sec" id="salirLiga">Salir de la liga</button>
+      </div>
+    </div>
+
+    <div id="amigos" hidden>
+      <h2>👥 Amigos</h2>
+      <p class="info" style="margin-top:6px">Busca a tus amigos por su nombre de usuario y envíales una solicitud.</p>
+      <form id="buscarAmigos">
+        <label>Buscar usuario<input id="busquedaAmigos" required minlength="3" maxlength="20" autocomplete="off" placeholder="Ej. Joan_10"></label>
+        <button class="main">Buscar</button>
+      </form>
+      <div id="resultadosAmigos"></div>
+      <h3>Solicitudes recibidas</h3>
+      <div id="solicitudesRecibidas"></div>
+      <h3>Solicitudes enviadas</h3>
+      <div id="solicitudesEnviadas"></div>
+      <h3>Mis amigos</h3>
+      <div id="listaAmigos"></div>
+      <div id="detalleAmigo"></div>
+      <h3>🏆 Ranking entre amigos</h3>
+      <div id="rankingAmigos"></div>
+    </div>
+
+    <div id="dentro" hidden>
+      <h2 id="saludo"></h2>
+      <form id="perfil">
+        <label>Nombre de usuario
+          <input id="pNombre" required maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="De 3 a 20 letras sin acentos, números o _">
+        </label>
+        <label>Descripción
+          <textarea id="pBio" rows="3" maxlength="160"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="pPublico"> Perfil público</label>
+        <button class="main">Guardar perfil</button>
+      </form>
+      <button type="button" class="sec" id="cambiarPass">Cambiar contraseña</button>
+      <button type="button" class="sec" id="salir">Cerrar sesión</button>
+      <button type="button" class="link peligro" id="eliminar">Eliminar mi cuenta</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+<nav id="menu" hidden>
+  <button type="button" data-ir="porra">⚽ Porra</button>
+  <button type="button" data-ir="clasif">🏆 Ranking</button>
+  <button type="button" data-ir="ligas">👥 Ligas</button>
+  <button type="button" data-ir="amigos">🤝 Amigos</button>
+  <button type="button" data-ir="dentro">👤 Perfil</button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Claves públicas. La protección de los datos está en las reglas RLS de Supabase.
+const SUPABASE_URL = "https://mvohwtadjlmewzfnflrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6j2pYg_R03dJCiFMsQA-8g_lHEcbNLJ";
+
+const $ = id => document.getElementById(id);
+const vuelta = location.origin + location.pathname;
+let db = null, modo = "login", usuario = null;
+
+function aviso(texto, tipo = "") { $("msg").textContent = texto; $("msg").className = tipo; }
+
+const errores = {
+  invalid_credentials: "Correo o contraseña incorrectos.",
+  user_already_exists: "Ya existe una cuenta con ese correo.",
+  email_not_confirmed: "Primero confirma tu correo (mira tu bandeja de entrada).",
+  weak_password: "La contraseña es demasiado débil.",
+  same_password: "La contraseña nueva tiene que ser distinta.",
+  over_email_send_rate_limit: "Se han enviado demasiados correos. Prueba más tarde.",
+  over_request_rate_limit: "Demasiados intentos. Espera un momento.",
+  email_address_not_authorized: "Ahora mismo no podemos enviar correos a esa dirección.",
+  email_address_invalid: "Ese correo no es válido.",
+  23505: "Ese nombre de usuario ya está cogido."
+};
+
+// Espera como máximo 20 segundos y traduce los errores
+async function pedir(peticion) {
+  let reloj;
+  const limite = new Promise((_, no) => reloj = setTimeout(() => no(new Error("lento")), 20000));
+  try {
+    const { data, error } = await Promise.race([peticion, limite]);
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    console.error(e);
+    throw new Error(e.message === "lento"
+      ? "El servidor tarda demasiado. Revisa tu conexión e inténtalo de nuevo."
+      : e.code === "P0001" ? e.message
+      : errores[e.code] || "No se ha podido completar. Inténtalo de nuevo.");
+  } finally { clearTimeout(reloj); }
+}
+
+async function trabajando(boton, tarea) {
+  boton.disabled = true; aviso("Un momento…", "info");
+  try { await tarea(); if ($("msg").className === "info") aviso(""); }
+  catch (e) { aviso(e.message); }
+  boton.disabled = false;
+}
+
+function ver(nuevo) {
+  modo = nuevo;
+  seccion("acceso");
+  const campos = { campoNombre: modo === "registro", campoEmail: modo !== "nueva", campoPass: modo !== "olvido" };
+  for (const [id, visible] of Object.entries(campos)) {
+    $(id).hidden = !visible;
+    const input = $(id).querySelector("input");
+    input.disabled = !visible; input.required = visible;
+  }
+  $("pass").autocomplete = modo === "login" ? "current-password" : "new-password";
+  // Las contraseñas antiguas de 6 caracteres siguen sirviendo para entrar
+  $("pass").minLength = modo === "login" ? 6 : 8;
+  $("tabLogin").classList.toggle("on", modo === "login");
+  $("tabRegistro").classList.toggle("on", modo === "registro");
+  $("enviar").textContent = { login: "Entrar", registro: "Crear cuenta gratis", olvido: "Enviarme el enlace", nueva: "Guardar contraseña" }[modo];
+  $("olvido").hidden = modo !== "login";
+  aviso("");
+}
+
+async function entrar(user) {
+  usuario = user;
+  seccion("dentro"); $("perfil").hidden = true;
+  $("saludo").textContent = "¡Hola!";
+  $("form").reset(); aviso("Cargando tu perfil…", "info");
+  try {
+    const p = await pedir(db.from("profiles").select("username, bio, is_public").eq("id", user.id).single());
+    $("saludo").textContent = "¡Hola, " + p.username + "!";
+    $("pNombre").value = p.username; $("pBio").value = p.bio; $("pPublico").checked = p.is_public;
+    $("perfil").hidden = false; aviso("");
+    await ir("porra");
+  } catch (e) { aviso("No se ha podido cargar tu perfil. Recarga la página."); }
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const nombre = $("nombre").value.trim(), email = $("email").value.trim().toLowerCase(), password = $("pass").value;
+  trabajando($("enviar"), async () => {
+    if (modo === "registro") {
+      if (await pedir(db.rpc("nombre_libre", { nombre })) === false) throw new Error(errores[23505]);
+      const d = await pedir(db.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: vuelta } }));
+      if (d.session) await entrar(d.user);
+      else { ver("login"); aviso("Revisa tu correo para confirmar la cuenta.", "ok"); }
+    } else if (modo === "login") {
+      await entrar((await pedir(db.auth.signInWithPassword({ email, password }))).user);
+    } else if (modo === "olvido") {
+      await pedir(db.auth.resetPasswordForEmail(email, { redirectTo: vuelta }));
+      aviso("Si el correo tiene cuenta, recibirás un enlace.", "ok");
+    } else {
+      const d = await pedir(db.auth.updateUser({ password }));
+      await entrar(d.user); aviso("Contraseña cambiada.", "ok");
+    }
+  });
+});
+
+$("perfil").addEventListener("submit", e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    const username = $("pNombre").value.trim();
+    await pedir(db.from("profiles").update({ username, bio: $("pBio").value.trim(), is_public: $("pPublico").checked })
+      .eq("id", usuario.id).select().single());
+    $("saludo").textContent = "¡Hola, " + username + "!";
+    aviso("Perfil guardado.", "ok");
+  });
+});
+
+// --- Porra y ranking ---
+let partidos = [], comp = "PD", turno = 0;
+const fases = { PLAYOFFS: "Play-off", LAST_16: "Octavos", QUARTER_FINALS: "Cuartos", SEMI_FINALS: "Semifinales", FINAL: "Final" };
+const nombreRonda = r => /^J\d+$/.test(r) ? "Jornada " + Number(r.slice(1)) : fases[r] || r;
+
+function seccion(cual) {
+  for (const id of ["acceso", "porra", "clasif", "ligas", "liga", "amigos", "dentro"]) $(id).hidden = id !== cual;
+  const conMenu = cual !== "acceso";
+  if (cual !== "liga") cerrarChat();
+  $("menu").hidden = !conMenu; document.body.classList.toggle("app", conMenu);
+  document.querySelectorAll("[data-ir]").forEach(b => b.classList.toggle("on", b.dataset.ir === (cual === "liga" ? "ligas" : cual)));
+}
+
+// Crea un elemento sin interpretar el texto como HTML
+function el(tipo, clase, texto) {
+  const e = document.createElement(tipo);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+async function ir(cual) {
+  seccion(cual); aviso("");
+  try {
+    if (cual === "porra") await cargarPartidos();
+    if (cual === "clasif") await cargarRondas();
+    if (cual === "ligas") await cargarLigas();
+    if (cual === "amigos") await cargarAmigos();
+  } catch (e) { aviso(e.message); }
+}
+
+async function traer(competicion) {
+  const todos = await pedir(db.from("matches").select("*").eq("competition", competicion).order("utc_date"));
+  const temporada = Math.max(...todos.map(m => m.season));
+  return todos.filter(m => m.season === temporada);
+}
+
+async function cargarPartidos() {
+  const mio = ++turno;
+  document.querySelectorAll("[data-comp]").forEach(b => b.classList.toggle("on", b.dataset.comp === comp));
+  $("ronda").hidden = true; $("partidos").replaceChildren(el("p", "info", "Cargando partidos…"));
+  const datos = await traer(comp);
+  if (mio !== turno) return;
+  partidos = datos;
+  const rondas = [...new Set(partidos.map(m => m.ronda))];
+  $("ronda").replaceChildren(...rondas.map(r => new Option(nombreRonda(r), r)));
+  if (!rondas.length) return $("partidos").replaceChildren(el("p", "info", "Todavía no hay partidos. Vuelve en unos minutos."));
+  // La jornada que toca: la del primer partido que aún no ha terminado de jugarse
+  const proximo = partidos.find(m => new Date(m.utc_date) > Date.now() - 3 * 3600e3);
+  $("ronda").value = proximo ? proximo.ronda : rondas.at(-1);
+  $("ronda").hidden = false;
+  await pintar();
+}
+
+async function pintar() {
+  const mio = ++turno;
+  const lista = partidos.filter(m => m.ronda === $("ronda").value);
+  const mios = await pedir(db.from("predictions").select("match_id, home, away").in("match_id", lista.map(m => m.id)));
+  if (mio !== turno) return;
+  const porId = new Map(mios.map(p => [p.match_id, p]));
+  $("partidos").replaceChildren(...lista.map(m => tarjeta(m, porId.get(m.id))));
+}
+
+const estaAbierto = m => m.status === "POSTPONED" || (["SCHEDULED", "TIMED"].includes(m.status) && new Date(m.utc_date) > Date.now());
+
+function estado(m, p) {
+  const marcador = m.home_goals === null ? "" : " " + m.home_goals + " - " + m.away_goals;
+  if (["FINISHED", "AWARDED"].includes(m.status)) {
+    if (!p) return "Final" + marcador + " · sin pronóstico";
+    const puntos = p.home === m.home_goals && p.away === m.away_goals ? 10
+      : Math.sign(p.home - p.away) === Math.sign(m.home_goals - m.away_goals) ? 5 : 0;
+    return "Final" + marcador + " · +" + puntos + " puntos";
+  }
+  if (["IN_PLAY", "PAUSED"].includes(m.status)) return "En juego" + marcador;
+  if (m.status === "SUSPENDED") return "Suspendido · pronósticos cerrados";
+  if (m.status === "CANCELLED") return "Cancelado · no puntúa";
+  if (!estaAbierto(m)) return "Cerrado";
+  return (m.status === "POSTPONED" ? "Aplazado · " : "") + (p ? "Guardado ✓" : "Pendiente");
+}
+
+function tarjeta(m, p) {
+  const caja = el("div", "partido");
+  const fecha = new Date(m.utc_date).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const cabecera = el("p", "info", (m.competition === "PD" ? "LaLiga" : "Champions") + " · " + nombreRonda(m.ronda) + " · " + fecha);
+  const equipo = (nombre, escudo) => {
+    const d = el("div", "equipo");
+    if (escudo?.startsWith("https://")) { const i = el("img"); i.src = escudo; i.alt = ""; i.loading = "lazy"; d.append(i); }
+    d.append(nombre); return d;
+  };
+  const campos = ["home", "away"].map(lado => {
+    const i = el("input");
+    i.inputMode = "numeric"; i.maxLength = 2; i.value = p ? p[lado] : ""; i.disabled = !estaAbierto(m);
+    i.setAttribute("aria-label", "Goles de " + m[lado + "_name"]);
+    return i;
+  });
+  const nota = el("p", "info", estado(m, p));
+  let espera, cola = Promise.resolve();
+  campos.forEach(i => i.oninput = () => {
+    i.value = i.value.replace(/\D/g, "");
+    clearTimeout(espera);
+    const [home, away] = campos.map(c => c.value);
+    if (home === "" || away === "") { nota.textContent = "Rellena los dos resultados"; return; }
+    nota.textContent = "Guardando…";
+    // Los guardados van en orden para que quede siempre el último
+    espera = setTimeout(() => cola = cola.then(async () => {
+      try {
+        await pedir(db.from("predictions").upsert({ user_id: usuario.id, match_id: m.id, home: +home, away: +away, updated_at: new Date().toISOString() }));
+        nota.textContent = "Guardado ✓";
+      } catch { nota.textContent = "No se ha guardado. Puede que el partido ya haya empezado."; }
+    }), 600);
+  });
+  const fila = el("div", "fila");
+  fila.append(equipo(m.home_name, m.home_crest), ...campos, equipo(m.away_name, m.away_crest));
+  caja.append(cabecera, fila, nota);
+  return caja;
+}
+
+async function cargarRondas() {
+  const c = $("rComp").value;
+  $("rRonda").hidden = !c;
+  $("rRonda").replaceChildren(new Option("Toda la temporada", ""));
+  if (c) for (const r of new Set((await traer(c)).map(m => m.ronda))) $("rRonda").add(new Option(nombreRonda(r), r));
+  await cargarRanking();
+}
+
+async function cargarRanking() {
+  const mio = ++turno;
+  const filas = await pedir(db.rpc("ranking", { p_comp: $("rComp").value || null, p_ronda: $("rRonda").value || null }));
+  if (mio !== turno) return;
+  const tabla = el("table"), cab = el("tr");
+  cab.append(...["#", "Jugador", "Exactos", "Puntos"].map(t => el("th", "", t)));
+  tabla.append(cab, ...filas.map(f => {
+    const tr = el("tr", f.soy_yo ? "yo" : "");
+    tr.append(...[f.puesto, f.nombre, f.exactos, f.puntos].map(t => el("td", "", t)));
+    return tr;
+  }));
+  $("tabla").replaceChildren(tabla);
+}
+
+// --- Ligas privadas ---
+let liga = null, misLigas = [];
+
+// Con abrir=true entra directamente en la última liga vista
+async function cargarLigas(abrir = true) {
+  misLigas = await pedir(db.from("leagues").select("*").order("created_at"));
+  if (abrir && misLigas.length) {
+    let ultima = liga?.id;
+    try { ultima ||= localStorage.getItem("futbet_liga"); } catch {}
+    return abrirLiga((misLigas.find(l => l.id === ultima) || misLigas[0]).id);
+  }
+  $("misLigas").replaceChildren(...misLigas.map(l => {
+    const b = el("button", "liga"); b.type = "button";
+    b.append(el("span", "", l.emblem), el("b", "", l.name));
+    b.onclick = () => intentar(() => abrirLiga(l.id));
+    return b;
+  }));
+  if (!misLigas.length) $("misLigas").append(el("p", "info", "Aún no estás en ninguna liga."));
+}
+
+function fichas() {
+  const ficha = (texto, activa, accion) => {
+    const b = el("button", activa ? "on" : "", texto); b.type = "button";
+    b.onclick = () => intentar(accion);
+    return b;
+  };
+  $("fichas").replaceChildren(
+    ...misLigas.map(l => ficha(l.emblem + " " + l.name, l.id === liga.id, () => abrirLiga(l.id))),
+    ficha("＋ Unirme o crear", false, async () => { seccion("ligas"); aviso(""); await cargarLigas(false); }));
+}
+
+const datosLiga = p => ({ nombre: $(p + "Nombre").value.trim(), descripcion: $(p + "Desc").value.trim(),
+  escudo: $(p + "Escudo").value, competiciones: $(p + "Comps").value });
+
+async function abrirLiga(id) {
+  liga = await pedir(db.from("leagues").select("*").eq("id", id).single());
+  misLigas = await pedir(db.from("leagues").select("*").order("created_at"));
+  try { localStorage.setItem("futbet_liga", id); } catch {}
+  fichas();
+  seccion("liga"); aviso(""); $("admin").open = false; cerrarChat(); pestana(false);
+  $("lTitulo").textContent = liga.emblem + " " + liga.name;
+  $("lDesc").textContent = liga.description;
+  $("lCodigo").textContent = liga.code;
+  $("admin").hidden = liga.admin_id !== usuario.id;
+  $("eNombre").value = liga.name; $("eDesc").value = liga.description;
+  $("eEscudo").value = liga.emblem; $("eComps").value = liga.comps;
+  const opciones = { PD: [["LaLiga", "PD"]], CL: [["Champions", "CL"]], ALL: [["General", ""], ["LaLiga", "PD"], ["Champions", "CL"]] }[liga.comps];
+  $("lComp").replaceChildren(...opciones.map(o => new Option(o[0], o[1])));
+  await rondasLiga();
+}
+
+async function rondasLiga() {
+  const c = $("lComp").value;
+  $("lRonda").hidden = !c;
+  $("lRonda").replaceChildren(new Option("Toda la temporada", ""));
+  if (c) for (const r of new Set((await traer(c)).map(m => m.ronda))) $("lRonda").add(new Option(nombreRonda(r), r));
+  await rankingLiga();
+}
+
+async function rankingLiga() {
+  const mio = ++turno, id = liga.id;
+  const filas = await pedir(db.rpc("ranking_liga", { liga: id, p_comp: $("lComp").value || null, p_ronda: $("lRonda").value || null }));
+  if (mio !== turno || id !== liga.id) return;
+  const tabla = el("table"), cab = el("tr");
+  cab.append(...["#", "Jugador", "Exactos", "Puntos"].map(t => el("th", "", t)));
+  tabla.append(cab, ...filas.map(f => {
+    const tr = el("tr", f.soy_yo ? "yo" : "");
+    tr.append(...[f.puesto, f.nombre + (f.es_admin ? " 👑" : ""), f.exactos, f.puntos].map(t => el("td", "", t)));
+    return tr;
+  }));
+  $("lTabla").replaceChildren(tabla);
+  $("miembros").replaceChildren(...filas.filter(f => !f.soy_yo).map(f => {
+    const fila = el("div", "miembro");
+    const boton = (texto, funcion, pregunta) => {
+      const b = el("button", "", texto); b.type = "button";
+      b.onclick = () => confirm(pregunta) && trabajando(b, async () => {
+        await pedir(db.rpc(funcion, { liga: id, jugador: f.jugador }));
+        await abrirLiga(id);
+      });
+      return b;
+    };
+    fila.append(el("b", "", f.nombre),
+      boton("Hacer admin", "transferir_admin", "¿Pasar la administración a " + f.nombre + "?"),
+      boton("Expulsar", "expulsar", "¿Expulsar a " + f.nombre + "? Si tiene el código podrá volver: genera uno nuevo."));
+    return fila;
+  }));
+}
+
+$("crear").onsubmit = e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    const id = await pedir(db.rpc("crear_liga", datosLiga("c")));
+    $("crear").reset(); $("crear").parentElement.open = false;
+    await abrirLiga(id);
+  });
+};
+$("unirse").onsubmit = e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    const id = await pedir(db.rpc("unirme_liga", { codigo: $("codigo").value }));
+    $("unirse").reset(); await abrirLiga(id);
+  });
+};
+$("editar").onsubmit = e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    await pedir(db.rpc("editar_liga", { liga: liga.id, ...datosLiga("e") }));
+    await abrirLiga(liga.id); aviso("Cambios guardados.", "ok");
+  });
+};
+$("lComp").onchange = () => intentar(rondasLiga);
+$("lRonda").onchange = () => intentar(rankingLiga);
+$("copiar").onclick = async () => {
+  const texto = "Únete a mi liga «" + liga.name + "» en FutBet: " + vuelta + " (código " + liga.code + ")";
+  try { await navigator.clipboard.writeText(texto); aviso("Invitación copiada.", "ok"); }
+  catch { aviso("Copia el código y envíaselo a tus amigos.", "info"); }
+};
+$("cambiarCodigo").onclick = () => confirm("El código actual dejará de funcionar. ¿Continuar?") &&
+  trabajando($("cambiarCodigo"), async () => { await pedir(db.rpc("cambiar_codigo", { liga: liga.id })); await abrirLiga(liga.id); });
+$("salirLiga").onclick = () => confirm("¿Salir de esta liga?") &&
+  trabajando($("salirLiga"), async () => { await pedir(db.rpc("salir_liga", { liga: liga.id })); await ir("ligas"); });
+$("borrarLiga").onclick = () => confirm("¿Eliminar la liga para todos? No se puede deshacer.") &&
+  trabajando($("borrarLiga"), async () => { await pedir(db.rpc("borrar_liga", { liga: liga.id })); await ir("ligas"); });
+
+// --- Chat de la liga ---
+let canal = null, repaso = null, vuelta_chat = 0;
+
+function pestana(chat) {
+  $("lChat").hidden = !chat; $("lRank").hidden = chat;
+  $("tabChat").classList.toggle("on", chat); $("tabRank").classList.toggle("on", !chat);
+}
+
+function cerrarChat() {
+  vuelta_chat++;
+  clearInterval(repaso);
+  if (canal) db.removeChannel(canal);
+  canal = null;
+}
+
+async function abrirChat() {
+  cerrarChat(); pestana(true); aviso("");
+  $("mensajes").replaceChildren(el("p", "info", "Cargando mensajes…"));
+  const id = liga.id, recargar = () => intentar(cargarChat);
+  canal = db.channel("chat-" + id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "league_id=eq." + id }, recargar)
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, recargar)
+    .subscribe();
+  repaso = setInterval(recargar, 20000); // por si falla el directo
+  await cargarChat(true);
+}
+
+async function cargarChat(bajar) {
+  const mio = ++vuelta_chat, id = liga.id;
+  const lista = await pedir(db.rpc("chat_liga", { liga: id }));
+  if (mio !== vuelta_chat || id !== liga.id) return;
+  const caja = $("mensajes"), abajo = bajar || caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
+  caja.replaceChildren(...lista.map(mensaje));
+  if (!lista.length) caja.append(el("p", "info", "Todavía no hay mensajes. ¡Di hola!"));
+  if (abajo) caja.scrollTop = caja.scrollHeight;
+}
+
+function mensaje(m) {
+  const propio = m.autor === usuario.id, caja = el("div", propio ? "msj mio" : "msj");
+  const hora = new Date(m.fecha).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  caja.append(el("small", "", (propio ? "Tú" : m.nombre) + " · " + hora), m.texto, el("br"));
+  const accion = (texto, pregunta, tarea) => {
+    const b = el("button", "", texto); b.type = "button";
+    b.onclick = () => confirm(pregunta) && trabajando(b, tarea);
+    caja.append(b);
+  };
+  if (propio || liga.admin_id === usuario.id) accion("Borrar", "¿Borrar este mensaje?", async () => {
+    await pedir(db.from("messages").delete().eq("id", m.id)); await cargarChat();
+  });
+  if (!propio) {
+    accion("Denunciar", "¿Denunciar este mensaje?", async () => {
+      await pedir(db.rpc("denunciar", { mensaje: m.id })); aviso("Mensaje denunciado.", "ok");
+    });
+    accion("Bloquear", "¿Bloquear a " + m.nombre + "? No verás sus mensajes.", async () => {
+      await pedir(db.from("blocks").insert({ blocked_id: m.autor })); await cargarChat(); await cargarBloqueados();
+    });
+  }
+  return caja;
+}
+
+async function cargarBloqueados() {
+  const lista = await pedir(db.rpc("mis_bloqueados"));
+  $("bloqueados").replaceChildren(...lista.map(u => {
+    const fila = el("div", "miembro"), b = el("button", "", "Desbloquear"); b.type = "button";
+    b.onclick = () => trabajando(b, async () => {
+      await pedir(db.from("blocks").delete().eq("blocked_id", u.jugador)); await cargarBloqueados(); await cargarChat();
+    });
+    fila.append(el("b", "", u.nombre), b); return fila;
+  }));
+  if (!lista.length) $("bloqueados").append(el("p", "info", "No has bloqueado a nadie."));
+}
+
+$("tabChat").onclick = () => intentar(async () => { await abrirChat(); await cargarBloqueados(); });
+$("tabRank").onclick = () => { cerrarChat(); pestana(false); aviso(""); };
+$("escribir").onsubmit = e => {
+  e.preventDefault();
+  const body = $("texto").value.trim();
+  if (!body) return;
+  trabajando(e.submitter, async () => {
+    await pedir(db.from("messages").insert({ league_id: liga.id, body }));
+    $("texto").value = ""; await cargarChat(true);
+  });
+};
+
+// --- Amigos ---
+async function cargarAmigos() {
+  await Promise.all([cargarSolicitudes(), cargarListaAmigos(), cargarRankingAmigos()]);
+  $("resultadosAmigos").replaceChildren();
+}
+
+function filaPersona(nombre, acciones) {
+  const fila = el("div", "persona");
+  fila.append(el("b", "", nombre));
+  const zona = el("div");
+  for (const [texto, tarea, clase] of acciones) {
+    const b = el("button", clase || "", texto); b.type = "button";
+    b.onclick = () => trabajando(b, tarea);
+    zona.append(b);
+  }
+  fila.append(zona); return fila;
+}
+
+async function cargarSolicitudes() {
+  const filas = await pedir(db.rpc("friend_pendientes"));
+  const recibidas = filas.filter(x => x.tipo === "recibida");
+  const enviadas = filas.filter(x => x.tipo === "enviada");
+  $("solicitudesRecibidas").replaceChildren(...recibidas.map(x => filaPersona(x.username, [
+    ["Aceptar", async () => { await pedir(db.rpc("friend_responder", { p_solicitud: x.id, p_aceptar: true })); await cargarAmigos(); }],
+    ["Rechazar", async () => { await pedir(db.rpc("friend_responder", { p_solicitud: x.id, p_aceptar: false })); await cargarAmigos(); }]
+  ])));
+  $("solicitudesEnviadas").replaceChildren(...enviadas.map(x => filaPersona(x.username, [["Cancelar", async () => { await pedir(db.rpc("friend_responder", { p_solicitud: x.id, p_aceptar: false })); await cargarAmigos(); }]])));
+  if (!recibidas.length) $("solicitudesRecibidas").append(el("p", "info", "No tienes solicitudes pendientes."));
+  if (!enviadas.length) $("solicitudesEnviadas").append(el("p", "info", "No has enviado solicitudes pendientes."));
+}
+
+async function cargarListaAmigos() {
+  const filas = await pedir(db.rpc("friend_lista"));
+  $("listaAmigos").replaceChildren(...filas.map(x => filaPersona(x.username, [["Ver perfil", async () => {
+    const perfil = await pedir(db.rpc("friend_ver_perfil", { p_usuario: x.user_id }));
+    $("detalleAmigo").replaceChildren(el("div", "persona", "👤 " + perfil[0].username + (perfil[0].bio ? " — " + perfil[0].bio : " — Sin descripción.")));
+  }], ["Eliminar", async () => {
+    if (!confirm("¿Eliminar a " + x.username + " de tus amigos?")) return;
+    await pedir(db.rpc("friend_eliminar", { p_usuario: x.user_id })); await cargarAmigos();
+  }, "peligro"]])));
+  if (!filas.length) $("listaAmigos").append(el("p", "info", "Todavía no tienes amigos añadidos."));
+}
+
+async function cargarRankingAmigos() {
+  const filas = await pedir(db.rpc("friend_ranking"));
+  const tabla = el("table"), cab = el("tr");
+  cab.append(...["#", "Jugador", "Exactos", "Puntos"].map(t => el("th", "", t)));
+  tabla.append(cab, ...filas.map(f => {
+    const tr = el("tr", f.soy_yo ? "yo" : "");
+    tr.append(...[f.puesto, f.username, f.exactos, f.puntos].map(t => el("td", "", t)));
+    return tr;
+  }));
+  $("rankingAmigos").replaceChildren(tabla);
+  if (!filas.length) $("rankingAmigos").append(el("p", "info", "Añade amigos para crear vuestro ranking."));
+}
+
+$("buscarAmigos").onsubmit = e => {
+  e.preventDefault();
+  trabajando(e.submitter, async () => {
+    const nombre = $("busquedaAmigos").value.trim();
+    const filas = await pedir(db.rpc("friend_buscar", { p_nombre: nombre }));
+    $("resultadosAmigos").replaceChildren(...filas.map(x => filaPersona(x.username, [["Enviar solicitud", async () => {
+      await pedir(db.rpc("friend_solicitar", { p_usuario: x.user_id }));
+      await cargarAmigos(); aviso("Solicitud enviada.", "ok");
+    }]])));
+    if (!filas.length) $("resultadosAmigos").append(el("p", "info", "No se han encontrado usuarios públicos con ese nombre."));
+  });
+};
+
+const intentar = tarea => tarea().catch(e => aviso(e.message));
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
+document.querySelectorAll("[data-comp]").forEach(b => b.onclick = () => { comp = b.dataset.comp; aviso(""); intentar(cargarPartidos); });
+$("ronda").onchange = () => intentar(pintar);
+$("rComp").onchange = () => intentar(cargarRondas);
+$("rRonda").onchange = () => intentar(cargarRanking);
+
+$("tabLogin").onclick = () => ver("login");
+$("tabRegistro").onclick = () => ver("registro");
+$("olvido").onclick = () => ver("olvido");
+$("cambiarPass").onclick = () => ver("nueva");
+$("google").onclick = () => trabajando($("google"), () => pedir(db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: vuelta } })));
+$("salir").onclick = () => trabajando($("salir"), async () => {
+  await pedir(db.auth.signOut()); usuario = null; ver("login");
+});
+$("eliminar").onclick = () => {
+  if (!confirm("¿Seguro que quieres eliminar tu cuenta? No se puede deshacer.")) return;
+  trabajando($("eliminar"), async () => {
+    await pedir(db.rpc("eliminar_mi_cuenta"));
+    await db.auth.signOut({ scope: "local" });
+    usuario = null; ver("login"); aviso("Tu cuenta se ha eliminado.", "ok");
+  });
+};
+
+ver("login");
+if (!window.supabase) {
+  aviso("No se ha podido cargar la aplicación. Revisa tu conexión y recarga la página.");
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+} else {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db.auth.onAuthStateChange((evento, sesion) => setTimeout(() => {
+    if (evento === "PASSWORD_RECOVERY") ver("nueva");
+    else if (evento === "INITIAL_SESSION" && sesion && modo !== "nueva") entrar(sesion.user);
+  }, 0));
+  // El botón de Google solo aparece cuando está activado en Supabase
+  fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_KEY } })
+    .then(r => r.json()).then(s => $("google").hidden = !s.external?.google).catch(() => {});
+}
+</script>
+</body>
+</html>
